@@ -1,31 +1,46 @@
 #pragma once
 
-#include <platform/spi.h>
+extern "C"
+{
+#include <display/st7789.h>
+void st7789_cmd(uint8_t cmd, const uint8_t* data, size_t len);
+void st7789_caset(uint16_t xs, uint16_t xe);
+void st7789_raset(uint16_t ys, uint16_t ye);
+}
+
 #include <util/SPIDevice.hpp>
 
 #include <interactive-ui/DisplayInterface.hpp>
 #include <hardware/PulseWidthModulation.hpp>
 
+#include <algorithm>
+
 class ST7789 : public DisplayInterface, public SPIDevice
 {
-protected:
+public:
     const Vec2i32 screen_dimensions;
-    PulseWidthModulation pwm_brightness;
-    mcu_spi_bus_config_t spi_bus_cfg;
+
+protected:
+    st7789_config_t st7789;
     mcu_spi_bus_t* spi_bus;
-    uint8_t dc_pin;
-    uint8_t rst_pin;
-    bool data_mode = false;
+    PulseWidthModulation pwm_brightness;
 
 private:
-    void st7789_cmd(uint8_t cmd, const uint8_t* data, size_t len);
-    void st7789_caset(uint16_t xs, uint16_t xe);
-    void st7789_raset(uint16_t ys, uint16_t ye);
-    void st7789_put(uint16_t pixel);
-    void st7789_ramwr();
-    void st7789_write(const uint16_t* data, size_t len);
-    void st7789_set_cursor(uint16_t x, uint16_t y);
-    void st7789_set_cursor_unchecked(uint16_t x, uint16_t y);
+    inline void st7789_set_cursor_checked(uint16_t x, uint16_t y)
+    {
+        x = std::clamp(x, (uint16_t)0, (uint16_t)screen_dimensions.x);
+        y = std::clamp(y, (uint16_t)0, (uint16_t)screen_dimensions.y);
+        st7789_set_cursor(x, y);
+    }
+
+    inline void st7789_set_cursor_x(uint16_t x)
+    {
+        st7789_caset(x, (uint16_t)screen_dimensions.x);
+    }
+    inline void st7789_set_cursor_y(uint16_t y)
+    {
+        st7789_raset(y, (uint16_t)screen_dimensions.y);
+    }
 
 public:
     ST7789(int32_t width, int32_t height, const mcu_spi_bus_config_t& spi_bus_cfg, uint8_t cs_pin, uint8_t dc_pin, uint8_t rst_pin, uint8_t bl_pin, bool active_if_gpio_high = false);

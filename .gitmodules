@@ -4,3 +4,6 @@
 [submodule "lib/mcu-platform"]
 	path = lib/mcu-platform
 	url = https://github.com/zyoung71/mcu-platform
+[submodule "lib/mcu-st7789"]
+	path = lib/mcu-st7789
+	url = https://github.com/zyoung71/mcu-st7789
