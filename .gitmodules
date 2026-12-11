@@ -6,4 +6,4 @@
 	url = https://github.com/zyoung71/mcu-platform
 [submodule "lib/pico-st7789"]
 	path = lib/pico-st7789
-	url = https://github.com/ArmDeveloperEcosystem/st7789-library-for-pico
+	url = https://github.com/ZipsBaja/st7789-library-for-pico
