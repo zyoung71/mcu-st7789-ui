@@ -1,24 +1,25 @@
-#include "platform/spi.h"
 #include "platform/time.h"
 #include <display/ST7789.hpp>
 
-ST7789::ST7789(int32_t width, int32_t height, const mcu_spi_bus_config_t& spi_bus_cfg, uint8_t cs_pin, uint8_t dc_pin, uint8_t rst_pin, uint8_t bl_pin, bool active_if_gpio_high)
+ST7789::ST7789(int32_t width, int32_t height, spi_inst_t* spi, uint8_t din_pin, uint8_t sck_pin, uint8_t cs_pin, uint8_t dc_pin, uint8_t rst_pin, uint8_t bl_pin, bool active_if_gpio_high)
     : SPIDevice(cs_pin, active_if_gpio_high), screen_dimensions(width, height), pwm_brightness(bl_pin, 1000.f, 1.f)
 {
     pwm_brightness.SetEnabled(false);
 
     const st7789_config_t cfg = {
-        spi_bus_cfg,
-        (int8_t)cs_pin,
+        spi,
+        din_pin,
+        sck_pin,
+        cs_pin,
         dc_pin,
         rst_pin,
         bl_pin
     };
-    st7789_init(&cfg, width, height, &spi_bus);
+    st7789_init(&cfg, width, height);
 }
 
-ST7789::ST7789(const Vec2i32& dimensions, const mcu_spi_bus_config_t& spi_bus_cfg, uint8_t cs_pin, uint8_t dc_pin, uint8_t rst_pin, uint8_t bl_pin, bool active_if_gpio_high)
-    : ST7789(dimensions.x, dimensions.y, spi_bus_cfg, cs_pin, dc_pin, rst_pin, bl_pin, active_if_gpio_high)
+ST7789::ST7789(const Vec2i32& dimensions, spi_inst_t* spi, uint8_t din_pin, uint8_t sck_pin, uint8_t cs_pin, uint8_t dc_pin, uint8_t rst_pin, uint8_t bl_pin, bool active_if_gpio_high)
+    : ST7789(dimensions.x, dimensions.y, spi, din_pin, sck_pin, cs_pin, dc_pin, rst_pin, bl_pin, active_if_gpio_high)
 {
 }
 
@@ -29,7 +30,7 @@ void ST7789::UpdateDisplay()
 
 void ST7789::Power(bool power_on)
 {
-    mcu_spi_begin(spi_bus);
+    ////mcu_spi_begin(spi_bus);
     Select();
     if (power_on)
     {
@@ -40,21 +41,21 @@ void ST7789::Power(bool power_on)
     else
         st7789_cmd(0x29, nullptr, 0);
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::SetBrightness(uint8_t brightness)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     pwm_brightness.SetDutyCycle((float)brightness / 255.f);
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::ClearDisplay()
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     
     uint16_t line[screen_dimensions.x];
@@ -62,16 +63,16 @@ void ST7789::ClearDisplay()
     for (int32_t y = 0; y < screen_dimensions.y; y++)
     {
         st7789_set_cursor(0, y);
-        st7789_write(line, screen_dimensions.x);
+        st7789_write(line, sizeof(line));
     }
 
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::InvertColors()
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     static bool inverted = false;
     if (inverted)
@@ -81,27 +82,27 @@ void ST7789::InvertColors()
 
     inverted = !inverted;
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::DrawPixel(Vec2i32 pos, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     st7789_set_cursor_checked(pos.x, pos.y);
     st7789_put(color.ToRGB565());
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::DrawPixel(int32_t x, int32_t y, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     st7789_set_cursor_checked(x, y);
     st7789_put(color.ToRGB565());
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 RGBA ST7789::GetPixel(Vec2i32 pos) const
@@ -115,10 +116,10 @@ RGBA ST7789::GetPixel(int32_t x, int32_t y) const
     // unsupported
     return 0;
 }
-
+#ifdef MCU_ST7789_UI_OVERRIDE_OPTIMIZATIONS
 void ST7789::DrawHorizontalLine(Vec2i32 pos_begin, int32_t length, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
 
     const int32_t x = std::clamp(pos_begin.x, (int32_t)0, screen_dimensions.x);
@@ -139,12 +140,12 @@ void ST7789::DrawHorizontalLine(Vec2i32 pos_begin, int32_t length, RGBA color)
     st7789_write(line, length);
 
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::DrawHorizontalLineX1X2(int32_t x1, int32_t x2, int32_t y, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
 
     if (x1 > x2)
@@ -164,12 +165,12 @@ void ST7789::DrawHorizontalLineX1X2(int32_t x1, int32_t x2, int32_t y, RGBA colo
     st7789_write(line, length);
 
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::DrawVerticalLine(Vec2i32 pos_begin, int32_t length, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
     
     const int32_t y = std::clamp(pos_begin.y, (int32_t)0, screen_dimensions.y);
@@ -189,12 +190,12 @@ void ST7789::DrawVerticalLine(Vec2i32 pos_begin, int32_t length, RGBA color)
     }
 
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::DrawVerticalLineY1Y2(int32_t y1, int32_t y2, int32_t x, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
 
     if (y1 > y2)
@@ -215,12 +216,12 @@ void ST7789::DrawVerticalLineY1Y2(int32_t y1, int32_t y2, int32_t x, RGBA color)
     }
     
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::FillRectangle(Vec2i32 pos, Vec2i32 size, RGBA color)
 {
-    mcu_spi_begin(spi_bus);
+    //mcu_spi_begin(spi_bus);
     Select();
 
     const int32_t x = std::clamp(pos.x, (int32_t)0, screen_dimensions.x);
@@ -247,7 +248,7 @@ void ST7789::FillRectangle(Vec2i32 pos, Vec2i32 size, RGBA color)
     }
 
     Deselect();
-    mcu_spi_end(spi_bus);
+    //mcu_spi_end(spi_bus);
 }
 
 void ST7789::FillRectangle(AABBi32 dimensions, RGBA color)
@@ -259,3 +260,4 @@ void ST7789::FillRectangle(int32_t x_0, int32_t y_0, int32_t len_x, int32_t len_
 {
     FillRectangle(Vec2i32{x_0, y_0}, Vec2i32{len_x, len_y}, color);
 }
+#endif
