@@ -18,6 +18,7 @@ struct _init
 } _init_inst;
 
 ST7789 display(240, 320, spi0, PICO_DEFAULT_SPI_TX_PIN, PICO_DEFAULT_SPI_SCK_PIN, 17, 20, INVALID_UNUSED_GPIO, 22, false);
+//ST7789WithFrameBuffer<240, 320> display(spi0, PICO_DEFAULT_SPI_TX_PIN, PICO_DEFAULT_SPI_SCK_PIN, 17, 20, INVALID_UNUSED_GPIO, 22, false);
 ScreenManager manager(&display);
 Screen main_screen(&manager, display.GetDimensions());
 
@@ -49,7 +50,7 @@ int main()
     while (1)
     {
         manager.UpdateNoClear();
-        hsv_color.ShiftHue(1);
+        hsv_color.ShiftHue(0.001f);
         text.color = hsv_color.ToRGB();
     }
 }
