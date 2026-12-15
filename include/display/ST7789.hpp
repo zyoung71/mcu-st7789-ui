@@ -81,17 +81,22 @@ public:
 
     void UpdateDisplay() override
     {
-        st7789_write(fb.GetBuffer(), fb.GetBufferSize());
+        st7789_set_cursor(0, 0);
+        st7789_write(fb.GetBuffer(), fb.buffer_size);
     }
 
     void DrawPixel(Vec2i32 pos, RGBA color) override
     {
-        fb.SetPixel(pos, RGBA::Blend(fb.GetPixel(pos), color).ToRGB565());
+        RGBA render_pixel = RGBA::FromRGB565(fb.GetPixel(pos)); // get previous color
+        render_pixel = RGBA::Blend(render_pixel, color); // blend any transparency
+        fb.SetPixel(pos, render_pixel.ToRGB565());
     }
 
     void DrawPixel(int32_t x, int32_t y, RGBA color) override
     {
-        fb.SetPixel(x, y, RGBA::Blend(fb.GetPixel(x, y), color).ToRGB565());
+        RGBA render_pixel = RGBA::FromRGB565(fb.GetPixel(x, y)); // get previous color
+        render_pixel = RGBA::Blend(render_pixel, color); // blend any transparency
+        fb.SetPixel(x, y, render_pixel.ToRGB565());
     }
 
     RGBA GetPixel(Vec2i32 pos) const override
